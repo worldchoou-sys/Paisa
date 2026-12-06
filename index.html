@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Paisa – Simple Money Tracker</title>
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--text:#1d2420;--muted:#6b756f;--accent:#1f8a5b;--warn:#d9822b;--bad:#c9473d;--line:#e3e1d9;--track:#e8e6de;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141a17;--card:#1e2622;--text:#eef2ef;--muted:#94a099;--accent:#3fc08a;--warn:#e8a04e;--bad:#e5695f;--line:#2c3631;--track:#2a342f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#141a17;--card:#1e2622;--text:#eef2ef;--muted:#94a099;--accent:#3fc08a;--warn:#e8a04e;--bad:#e5695f;--line:#2c3631;--track:#2a342f;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:480px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:4px 0 14px}h2{font-size:14px;margin:0 0 10px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+.big{font-size:34px;font-weight:700}.muted{color:var(--muted);font-size:14px}
+.bar{height:12px;background:var(--track);border-radius:8px;overflow:hidden;margin:10px 0 6px}
+.fill{height:100%;width:0;background:var(--accent);border-radius:8px;transition:width .3s}
+input{width:100%;font:inherit;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--text)}
+button{font:inherit;border:0;border-radius:12px;padding:12px 16px;background:var(--accent);color:#fff;font-weight:600;cursor:pointer}
+button.ghost{background:transparent;color:var(--muted);padding:6px 10px;font-weight:400}
+.row{display:flex;gap:8px;align-items:center}.row>input{flex:1;min-width:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.chip{background:var(--bg);color:var(--text);border:1px solid var(--line);padding:8px 12px;border-radius:20px;font-weight:500}
+.chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.item{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.item:first-child{border-top:0}.item b{font-weight:600}
+.hidden{display:none}
+.nudge{background:var(--card);border:1px solid var(--warn);border-radius:14px;padding:12px 14px;margin-bottom:14px;font-weight:500}
+.mh{padding:12px 0;border-top:1px solid var(--line)}.mh:first-child{border-top:0}.mh .top{display:flex;justify-content:space-between;font-weight:600}.mini{height:6px;background:var(--track);border-radius:4px;overflow:hidden;margin:6px 0}.mini>div{height:100%;background:var(--accent)}
+a.btn{display:block;text-align:center;text-decoration:none;border-radius:12px;padding:12px 16px;background:var(--accent);color:#fff;font-weight:600}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1f8a5b">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<main>
+<div class="row" style="justify-content:space-between;flex-wrap:wrap"><h1>💰 Paisa</h1><div id="langs" class="row" style="gap:6px"></div></div>
+<div class="nudge hidden" id="nudge">🔔 Nothing logged today yet. Add what you spent before bed!</div>
+
+<section class="card">
+  <h2>This month</h2>
+  <div class="big" id="left">₹0</div>
+  <div class="muted" id="leftLabel">left to spend</div>
+  <div class="bar"><div class="fill" id="fill"></div></div>
+  <div class="muted" id="spent"></div>
+  <div class="row" style="margin-top:12px">
+    <input id="budget" type="number" inputmode="numeric" placeholder="Monthly budget (₹)">
+    <button id="setBudget">Set</button>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Add expense</h2>
+  <input id="amt" type="number" inputmode="decimal" placeholder="Amount (₹)">
+  <div class="chips" id="chips"></div>
+  <button id="add" style="width:100%">Add expense</button>
+</section>
+
+<section class="card">
+  <h2>This week</h2>
+  <div id="weekly" class="muted">No expenses yet.</div>
+</section>
+
+<section class="card">
+  <h2>Savings goal</h2>
+  <div id="goalNew">
+    <input id="gname" placeholder="What are you saving for?" style="margin-bottom:8px">
+    <div class="row"><input id="gtarget" type="number" inputmode="numeric" placeholder="Target (₹)"><button id="setGoal">Start</button></div>
+  </div>
+  <div id="goalView" class="hidden">
+    <div><b id="gtitle"></b></div>
+    <div class="bar"><div class="fill" id="gfill"></div></div>
+    <div class="muted" id="gtext"></div>
+    <div class="row" style="margin-top:12px"><input id="gadd" type="number" inputmode="numeric" placeholder="Add savings (₹)"><button id="gaddBtn">Add</button></div>
+    <button class="ghost" id="gdel" style="margin-top:6px">Remove goal</button>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Daily reminder</h2>
+  <div class="muted" style="margin-bottom:10px">Add a repeating 8 PM reminder to your calendar so you never forget to log.</div>
+  <a class="btn" id="remind" target="_blank" rel="noopener" href="https://calendar.google.com">Remind me every day</a>
+</section>
+
+<section class="card">
+  <h2>Recent</h2>
+  <div id="list"></div>
+</section>
+<section class="card">
+  <h2>History</h2>
+  <div id="history"></div>
+</section>
+<p class="muted" style="text-align:center">Your data stays on this device.</p>
+</main>
+<script>
+(function(){
+var CATS=["🍚 Food","🚌 Transport","💡 Bills","🛍️ Shopping","➕ Other"];
+var cat=CATS[0];
+var LOC={en:'en-IN',hi:'hi-IN',mni:'en-IN'};
+var lang='en';try{var sl=localStorage.getItem('paisa_lang');if(sl==='hi')lang=sl;}catch(e){}
+var D={
+hi:{'This month':'इस महीने','left to spend':'खर्च के लिए बचे','over budget':'बजट से ज़्यादा','spent so far (set a budget below)':'अब तक खर्च (नीचे बजट सेट करें)','Set':'सेट करें','Add expense':'खर्च जोड़ें','Amount (₹)':'राशि (₹)','Monthly budget (₹)':'मासिक बजट (₹)','This week':'इस हफ़्ते','No expenses in the last 7 days.':'पिछले 7 दिनों में कोई खर्च नहीं।','Savings goal':'बचत का लक्ष्य','What are you saving for?':'आप किसके लिए बचत कर रहे हैं?','Target (₹)':'लक्ष्य (₹)','Start':'शुरू करें','Add savings (₹)':'बचत जोड़ें (₹)','Add':'जोड़ें','Remove goal':'लक्ष्य हटाएँ','Recent':'हाल के खर्च','Nothing logged yet.':'अभी तक कुछ दर्ज नहीं हुआ।','Daily reminder':'रोज़ की याद दिलाने वाला रिमाइंडर','Add a repeating 8 PM reminder to your calendar so you never forget to log.':'अपने कैलेंडर में रोज़ रात 8 बजे का रिमाइंडर जोड़ें, ताकि खर्च लिखना न भूलें।','Remind me every day':'रोज़ याद दिलाएँ','History':'इतिहास','Your monthly history will appear after your first expense.':'पहला खर्च दर्ज करने के बाद आपका मासिक इतिहास यहाँ दिखेगा।','Your data stays on this device.':'आपका डेटा इसी डिवाइस पर रहता है।','🔔 Nothing logged today yet. Add what you spent before bed!':'🔔 आज अभी तक कुछ दर्ज नहीं किया। सोने से पहले अपना खर्च जोड़ें!','{s} of {b} spent':'{b} में से {s} खर्च','You spent {t} this week. Most went to {c} ({a}).':'इस हफ़्ते आपने {t} खर्च किए। सबसे ज़्यादा {c} पर गया ({a})।','Goal reached! 🎉':'लक्ष्य पूरा हुआ! 🎉','expense':'खर्च','expenses':'खर्चे','Food':'खाना','Transport':'यातायात','Bills':'बिल','Shopping':'खरीदारी','Other':'अन्य'},
+mni:{'This month':'Thaa asi','left to spend':'Sel lakkhiba','over budget':'Budget sanna yaokhre','spent so far (set a budget below)':'Tumbagi samna sel khanlakhi (budget set touro)','Set':'Set touro','Add expense':'Expense add touro','Amount (₹)':'Amount (₹)','Monthly budget (₹)':'Thaa-gi budget (₹)','This week':'Hapta asi','No expenses in the last 7 days.':'Hapta 7 ki marakta expense amata leite.','Savings goal':'Saving goal','What are you saving for?':'Nang kari-gi saving touribage?','Target (₹)':'Target (₹)','Start':'Start touro','Add savings (₹)':'Saving add touro (₹)','Add':'Add touro','Remove goal':'Goal delete touro','Recent':'Recent','Nothing logged yet.':'Kari amata log toukhide.','Daily reminder':'Numit pumnamak reminder','Add a repeating 8 PM reminder to your calendar so you never forget to log.':'Calendar da numit pumnamak 8 PM gi reminder add touro, expense log touba pammi hanu.','Remind me every day':'Numit pumnamak reminder touro','History':'History','Your monthly history will appear after your first expense.':'Expense masing hanna log toubada thaa-gi history asida thokkani.','Your data stays on this device.':'Nanggi data asi device asida leppani.','🔔 Nothing logged today yet. Add what you spent before bed!':'🔔 Numit asi kari amata log toukhide. Layen thoktri-ga nanggi expense add touro!','{s} of {b} spent':'{b} dagi {s} khanlakpa','You spent {t} this week. Most went to {c} ({a}).':'Hapta asida nahak {t} khanlakhi. Khwai {c} da lakpa ({a}).','Goal reached! 🎉':'Goal thokhre! 🎉','expense':'expense','expenses':'expenses','Food':'Chaak','Transport':'Transport','Bills':'Bills','Shopping':'Shopping','Other':'Atoppa'}};
+function tr(s){var d=D[lang];return (d&&d[s])||s;}
+function fmt(s,o){s=tr(s);for(var k in o)s=s.replace('{'+k+'}',o[k]);return s;}
+function catName(c){return tr(c.slice(c.indexOf(' ')+1));}
+function catLabel(c){return c.slice(0,c.indexOf(' '))+' '+catName(c);}
+function apply(){
+  document.documentElement.lang=lang==='hi'?'hi':'en';
+  var w=document.createTreeWalker(document.querySelector('main'),NodeFilter.SHOW_TEXT),n;
+  while((n=w.nextNode())){var t=n.nodeValue.trim();if(!t)continue;if(n.__o===undefined)n.__o=t;n.nodeValue=tr(n.__o);}
+  Array.prototype.forEach.call(document.querySelectorAll('input[placeholder]'),function(i){if(!i.__p)i.__p=i.getAttribute('placeholder');i.placeholder=tr(i.__p);});
+  Array.prototype.forEach.call($('chips').children,function(k,i){k.textContent=catLabel(CATS[i]);});
+}
+var S={budget:0,goal:null,exp:[]};
+try{var raw=localStorage.getItem("paisa");if(raw){var p=JSON.parse(raw);if(p&&typeof p==="object"){S.budget=+p.budget||0;S.goal=p.goal||null;S.exp=Array.isArray(p.exp)?p.exp:[];}}}catch(e){}
+function save(){try{localStorage.setItem("paisa",JSON.stringify(S));}catch(e){}}
+function $(id){return document.getElementById(id);}
+function money(n){return "₹"+Math.round(n).toLocaleString("en-IN");}
+function mk(){var d=new Date();return d.getFullYear()+"-"+d.getMonth();}
+function render(){
+  var td=new Date(),today=S.exp.some(function(e){return new Date(e.t).toDateString()===td.toDateString();});
+  $("nudge").classList.toggle("hidden",today||td.getHours()<18);
+  var now=new Date(),month=S.exp.filter(function(e){var d=new Date(e.t);return d.getFullYear()+"-"+d.getMonth()===mk();});
+  var spent=month.reduce(function(a,e){return a+e.a;},0);
+  var left=S.budget-spent;
+  $("left").textContent=S.budget?money(Math.abs(left)):money(spent);
+  $("leftLabel").textContent=S.budget?(left>=0?"left to spend":"over budget"):"spent so far (set a budget below)";
+  $("spent").textContent=S.budget?fmt('{s} of {b} spent',{s:money(spent),b:money(S.budget)}):"";
+  var pct=S.budget?Math.min(100,spent/S.budget*100):0;
+  var f=$("fill");f.style.width=pct+"%";
+  f.style.background=pct>=100?"var(--bad)":pct>=75?"var(--warn)":"var(--accent)";
+  var wk=S.exp.filter(function(e){return now-e.t<7*864e5;});
+  if(!wk.length){$("weekly").textContent="No expenses in the last 7 days.";}
+  else{
+    var by={};wk.forEach(function(e){by[e.c]=(by[e.c]||0)+e.a;});
+    var top=Object.keys(by).sort(function(a,b){return by[b]-by[a];})[0];
+    var tot=wk.reduce(function(a,e){return a+e.a;},0);
+    $("weekly").textContent=fmt('You spent {t} this week. Most went to {c} ({a}).',{t:money(tot),c:catName(top),a:money(by[top])});
+  }
+  var H=$("history");H.textContent="";
+  var mo={};
+  S.exp.forEach(function(e){var d=new Date(e.t),k=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");var m=mo[k]||(mo[k]={t:0,n:0,c:{}});m.t+=e.a;m.n++;m.c[e.c]=(m.c[e.c]||0)+e.a;});
+  var keys=Object.keys(mo).sort().reverse();
+  if(!keys.length){var he=document.createElement("div");he.className="muted";he.textContent="Your monthly history will appear after your first expense.";H.appendChild(he);}
+  var mx=Math.max.apply(null,keys.map(function(k){return mo[k].t;}).concat([1]));
+  keys.forEach(function(k){
+    var m=mo[k],pr=k.split("-"),w=document.createElement("div");w.className="mh";
+    var tp=document.createElement("div");tp.className="top";
+    var a1=document.createElement("span");a1.textContent=new Date(+pr[0],+pr[1]-1,1).toLocaleDateString(LOC[lang],{month:"long",year:"numeric"});
+    var a2=document.createElement("span");a2.textContent=money(m.t);
+    tp.appendChild(a1);tp.appendChild(a2);
+    var mi=document.createElement("div");mi.className="mini";var inn=document.createElement("div");inn.style.width=(m.t/mx*100)+"%";mi.appendChild(inn);
+    var tc=Object.keys(m.c).sort(function(a,b){return m.c[b]-m.c[a];}).slice(0,3).map(function(c){return catName(c)+" "+money(m.c[c]);}).join(" · ");
+    var sm=document.createElement("div");sm.className="muted";sm.textContent=m.n+" "+tr(m.n===1?'expense':'expenses')+" · "+tc;
+    w.appendChild(tp);w.appendChild(mi);w.appendChild(sm);H.appendChild(w);
+  });
+  var g=S.goal;
+  $("goalNew").classList.toggle("hidden",!!g);$("goalView").classList.toggle("hidden",!g);
+  if(g){
+    $("gtitle").textContent=g.name;
+    var gp=Math.min(100,g.saved/g.target*100);
+    $("gfill").style.width=gp+"%";
+    $("gtext").textContent=money(g.saved)+" / "+money(g.target)+(gp>=100?" · "+tr('Goal reached! 🎉'):" ("+Math.round(gp)+"%)");
+  }
+  var l=$("list");l.textContent="";
+  var recent=S.exp.slice().sort(function(a,b){return b.t-a.t;}).slice(0,15);
+  if(!recent.length){var em=document.createElement("div");em.className="muted";em.textContent="Nothing logged yet.";l.appendChild(em);}
+  recent.forEach(function(e){
+    var r=document.createElement("div");r.className="item";
+    var a=document.createElement("div");
+    var b=document.createElement("b");b.textContent=money(e.a);
+    var s=document.createElement("div");s.className="muted";s.textContent=catLabel(e.c)+" · "+new Date(e.t).toLocaleDateString(LOC[lang],{day:"numeric",month:"short"});
+    a.appendChild(b);a.appendChild(s);
+    var x=document.createElement("button");x.className="ghost";x.textContent="✕";x.setAttribute("aria-label","Delete");
+    x.onclick=function(){S.exp=S.exp.filter(function(q){return q.id!==e.id;});save();render();};
+    r.appendChild(a);r.appendChild(x);l.appendChild(r);
+  });
+  apply();
+}
+var ch=$("chips");
+var LB=$('langs');
+[['en','EN'],['hi','हिन्दी']].forEach(function(p){
+  var b=document.createElement('button');b.className='chip'+(p[0]===lang?' on':'');b.style.cssText='padding:4px 10px;font-size:13px';b.textContent=p[1];
+  b.onclick=function(){lang=p[0];try{localStorage.setItem('paisa_lang',lang);}catch(e){}Array.prototype.forEach.call(LB.children,function(k){k.classList.toggle('on',k===b);});render();};
+  LB.appendChild(b);
+});
+CATS.forEach(function(c){
+  var b=document.createElement("button");b.className="chip"+(c===cat?" on":"");b.textContent=c;
+  b.onclick=function(){cat=c;Array.prototype.forEach.call(ch.children,function(k){k.classList.toggle("on",k===b);});};
+  ch.appendChild(b);
+});
+$("add").onclick=function(){
+  var v=parseFloat($("amt").value);if(!(v>0))return;
+  S.exp.push({id:Date.now()+Math.random(),a:v,c:cat,t:Date.now()});
+  $("amt").value="";save();render();
+};
+$("setBudget").onclick=function(){var v=parseFloat($("budget").value);if(v>=0){S.budget=v;$("budget").value="";save();render();}};
+$("setGoal").onclick=function(){
+  var n=$("gname").value.trim(),t=parseFloat($("gtarget").value);
+  if(!n||!(t>0))return;
+  S.goal={name:n,target:t,saved:0};$("gname").value="";$("gtarget").value="";save();render();
+};
+$("gaddBtn").onclick=function(){var v=parseFloat($("gadd").value);if(S.goal&&v>0){S.goal.saved+=v;$("gadd").value="";save();render();}};
+$("gdel").onclick=function(){S.goal=null;save();render();};
+(function(){var d=new Date();d.setDate(d.getDate()+1);var p=function(n){return String(n).padStart(2,"0");};var ds=d.getFullYear()+p(d.getMonth()+1)+p(d.getDate());
+$("remind").href="https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent("Log my expenses in Paisa")+"&details="+encodeURIComponent("Takes 10 seconds")+"&dates="+ds+"T200000/"+ds+"T201000&recur="+encodeURIComponent("RRULE:FREQ=DAILY");})();
+render();
+})();
+</script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});}</script>
+</body>
+</html>
